@@ -5400,5 +5400,11 @@
     "format": "png",
     "overlay": false,
     "contributors": "fankes, bczfszb"
+  },
+  "cn.TuHu.android": {
+    "label": "途虎养车",
+    "format": "png",
+    "overlay": false,
+    "contributors": "ssfjn"
   }
 }
