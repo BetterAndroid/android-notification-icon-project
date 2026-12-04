@@ -5406,5 +5406,12 @@
     "format": "png",
     "overlay": false,
     "contributors": "ssfjn"
+  },
+  "com.brave.browser": {
+    "label": "Brave",
+    "format": "png",
+    "color": "#FB542B",
+    "overlay": false,
+    "contributors": "fankes, YuleBest"
   }
 }
