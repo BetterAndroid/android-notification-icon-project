@@ -5413,5 +5413,11 @@
     "color": "#FB542B",
     "overlay": false,
     "contributors": "fankes, YuleBest"
+  },
+  "com.shinyv.cnr": {
+    "label": "云听",
+    "format": "png",
+    "overlay": false,
+    "contributors": "ssfjn"
   }
 }
