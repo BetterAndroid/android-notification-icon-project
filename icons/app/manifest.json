@@ -5419,5 +5419,12 @@
     "format": "png",
     "overlay": false,
     "contributors": "ssfjn"
+  },
+  "com.web.czero": {
+    "label": "CZeroX",
+    "format": "png",
+    "color": "#0F6CFD",
+    "overlay": false,
+    "contributors": "plplpmmmmh"
   }
 }
