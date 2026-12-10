@@ -59,5 +59,15 @@
     "color": "#F43A0C",
     "overlay": false,
     "contributors": "oosl"
+  },
+  "com.android.printspooler": {
+    "label": {
+      "en": "Print Spooler",
+      "zh-CN": "打印处理服务"
+    },
+    "format": "png",
+    "color": "#2CD181",
+    "overlay": false,
+    "contributors": "plplpmmmmh"
   }
 }
