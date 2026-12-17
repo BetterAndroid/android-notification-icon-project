@@ -245,8 +245,9 @@
       "zh-CN": "软件更新"
     },
     "format": "png",
+    "color": "#2DC94E",
     "overlay": false,
-    "contributors": "fankes"
+    "contributors": "fankes, plplpmmmmh"
   },
   "com.oplus.battery": {
     "label": {
