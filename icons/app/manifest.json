@@ -5430,5 +5430,14 @@
   "mark.via": {
     "target": "mark.via.gp",
     "contributors": "fankes"
+  },
+  "com.larus.doubaom": {
+    "label": {
+      "en": "Spell",
+      "zh-CN": "小豆"
+    },
+    "format": "png",
+    "overlay": false,
+    "contributors": "KIITTID"
   }
 }
