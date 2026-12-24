@@ -5439,5 +5439,14 @@
     "format": "png",
     "overlay": false,
     "contributors": "KIITTID"
+  },
+  "com.openai.chatgpt": {
+    "label": {
+      "en": "ChatGPT"
+    },
+    "format": "svg",
+    "color": "#10A37F",
+    "overlay": false,
+    "contributors": "fafafafaer"
   }
 }
