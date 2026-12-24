@@ -5439,5 +5439,14 @@
     "format": "png",
     "overlay": false,
     "contributors": "KIITTID"
+  },
+  "com.google.android.apps.bard": {
+    "label": {
+      "en": "Gemini"
+    },
+    "format": "png",
+    "color": "#4F7CF7",
+    "overlay": false,
+    "contributors": "fafafafaer"
   }
 }
