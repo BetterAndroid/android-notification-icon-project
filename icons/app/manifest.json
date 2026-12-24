@@ -5439,5 +5439,14 @@
     "format": "png",
     "overlay": false,
     "contributors": "KIITTID"
+  },
+  "com.google.android.apps.antigravity": {
+    "label": {
+      "en": "Antigravity"
+    },
+    "format": "png",
+    "color": "#3186FF",
+    "overlay": false,
+    "contributors": "fafafafaer"
   }
 }
