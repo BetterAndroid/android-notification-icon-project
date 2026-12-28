@@ -5446,5 +5446,11 @@
     "color": "#60A5FA",
     "overlay": false,
     "contributors": "巫友"
+  },
+  "com.yadea.smartmoto": {
+    "label": "雅迪智行",
+    "format": "png",
+    "overlay": false,
+    "contributors": "zweidyx"
   }
 }
