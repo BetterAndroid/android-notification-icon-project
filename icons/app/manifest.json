@@ -5452,5 +5452,15 @@
     "format": "png",
     "overlay": false,
     "contributors": "zweidyx"
+  },
+  "com.baidu.input": {
+    "label": {
+      "en": "Baidu IME",
+      "zh-CN": "百度输入法"
+    },
+    "format": "png",
+    "color": "#0084FF",
+    "overlay": false,
+    "contributors": "LT5SS"
   }
 }
