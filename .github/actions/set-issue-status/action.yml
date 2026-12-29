@@ -1,0 +1,107 @@
+name: Set Issue Status
+description: Update an open GitHub issue's native planning status via GraphQL without failing the caller workflow on preview API errors.
+
+inputs:
+  issue-number:
+    description: Issue number to update.
+    required: true
+  status:
+    description: Target planning status name (for example, Draft, In progress, or In review).
+    required: true
+  only-if-status:
+    description: Optional current status name required before updating.
+    required: false
+    default: ''
+
+outputs:
+  previous-status:
+    description: Issue status name before this action changed it, or empty if unchanged.
+    value: ${{ steps.set-status.outputs.previous-status }}
+
+runs:
+  using: composite
+  steps:
+    - name: Update Issue Status
+      id: set-status
+      shell: bash
+      env:
+        ISSUE_NUMBER: ${{ inputs.issue-number }}
+        ONLY_IF_STATUS: ${{ inputs.only-if-status }}
+        TARGET_STATUS: ${{ inputs.status }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$ISSUE_NUMBER" =~ ^[0-9]+$ || -z "$TARGET_STATUS" || "$GITHUB_REPOSITORY" != */* ]]; then
+          echo "::warning::Skipping issue status update due to invalid inputs (issue=$ISSUE_NUMBER, status=$TARGET_STATUS)."
+          exit 0
+        fi
+
+        owner="${GITHUB_REPOSITORY%/*}"
+        repo="${GITHUB_REPOSITORY#*/}"
+        err_file=$(mktemp)
+        trap 'rm -f "$err_file"' EXIT
+
+        if ! response=$(gh api graphql \
+          -f query='query($owner: String!, $repo: String!, $number: Int!) {
+            repository(owner: $owner, name: $repo) {
+              issue(number: $number) {
+                id
+                state
+                status { name }
+              }
+              planningStatuses(first: 50) {
+                nodes { id name }
+              }
+            }
+          }' \
+          -f owner="$owner" \
+          -f repo="$repo" \
+          -F number="$ISSUE_NUMBER" 2>"$err_file"); then
+          echo "::warning::Failed to query status for issue #$ISSUE_NUMBER: $(tr '\n' ' ' < "$err_file")"
+          exit 0
+        fi
+
+        issue_id=$(jq -r '.data.repository.issue.id // ""' <<< "$response")
+        issue_state=$(jq -r '.data.repository.issue.state // ""' <<< "$response")
+        current_status=$(jq -r '.data.repository.issue.status.name // ""' <<< "$response")
+        status_id=$(jq -r --arg name "$TARGET_STATUS" '
+          (.data.repository.planningStatuses.nodes // [] | map(select(.name == $name)) | .[0].id) // ""
+        ' <<< "$response")
+
+        if [[ -z "$issue_id" ]]; then
+          echo "::warning::Issue #$ISSUE_NUMBER was not found when setting status \"$TARGET_STATUS\"."
+          exit 0
+        fi
+
+        # Setting an open planning status reopens closed issues, so never mutate a closed issue.
+        if [[ "$issue_state" != 'OPEN' ]]; then
+          exit 0
+        fi
+
+        if [[ -n "$ONLY_IF_STATUS" && "$current_status" != "$ONLY_IF_STATUS" ]]; then
+          exit 0
+        fi
+
+        if [[ "$current_status" == "$TARGET_STATUS" ]]; then
+          exit 0
+        fi
+
+        if [[ -z "$status_id" ]]; then
+          echo "::warning::Planning status \"$TARGET_STATUS\" is not available on $GITHUB_REPOSITORY."
+          exit 0
+        fi
+
+        if ! gh api graphql \
+          -f query='mutation($issueId: ID!, $statusId: ID!) {
+            setIssueStatus(input: { issueId: $issueId, statusId: $statusId }) {
+              issue { number status { name } }
+            }
+          }' \
+          -f issueId="$issue_id" \
+          -f statusId="$status_id" >/dev/null 2>"$err_file"; then
+          echo "::warning::Failed to set issue #$ISSUE_NUMBER status to \"$TARGET_STATUS\": $(tr '\n' ' ' < "$err_file")"
+          exit 0
+        fi
+
+        if [[ -n "$current_status" ]]; then
+          echo "previous-status=$current_status" >> "$GITHUB_OUTPUT"
+        fi

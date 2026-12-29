@@ -109,6 +109,12 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
+      - name: Mark Submission In Progress
+        id: status-in-progress
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: In progress
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -172,6 +178,13 @@ jobs:
             echo 'Checking failed, please correct the issue form values, then ask an administrator to remove `submit-adaption-violation` to run the check again.'
           } > "$RUNNER_TEMP/submit-adaption-error.md"
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/submit-adaption-error.md"
+
+      - name: Mark Submission Draft
+        if: steps.submission.outputs.valid == 'false'
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: Draft
 
       - name: Clear Submission Violation
         if: steps.submission.outputs.valid == 'true'
@@ -246,3 +259,18 @@ jobs:
             }' > "$RUNNER_TEMP/submit-adaption-commit.json"
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" -f sha="$base_oid" -F force=true >/dev/null
           gh api graphql --input "$RUNNER_TEMP/submit-adaption-commit.json" --jq '.data.createCommitOnBranch.commit.oid'
+
+      - name: Mark Submission In Review
+        if: steps.submission.outputs.valid == 'true'
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: In review
+
+      - name: Restore Submission Status
+        if: (failure() || cancelled()) && steps.status-in-progress.outputs.previous-status != ''
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: ${{ steps.status-in-progress.outputs.previous-status }}
+          only-if-status: In progress

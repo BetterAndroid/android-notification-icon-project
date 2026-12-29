@@ -53,6 +53,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Mark Submission In Progress
+        id: status-in-progress
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: In progress
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -84,6 +90,13 @@ jobs:
             echo 'Checking failed, please correct the issue form values, then ask an administrator to remove `submit-adaption-violation` to run the check again.'
           } > "$RUNNER_TEMP/submit-adaption-error.md"
           gh issue comment "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/submit-adaption-error.md"
+
+      - name: Mark Submission Draft
+        if: steps.submission.outputs.valid == 'false'
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: Draft
 
       - name: Clear Submission Violation
         if: steps.submission.outputs.valid == 'true'
@@ -195,6 +208,21 @@ jobs:
           gh issue edit "$ISSUE_NUMBER" --add-label submit-adaption-pre
           gh issue comment "$ISSUE_NUMBER" --body "Hello, thank you for your contribution. Your submission has been approved and a PR (#$PR_NUMBER) has been created. Please wait for the administrator to process it."
 
+      - name: Mark Submission In Review
+        if: steps.submission.outputs.valid == 'true'
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: In review
+
+      - name: Restore Submission Status
+        if: (failure() || cancelled()) && steps.status-in-progress.outputs.previous-status != ''
+        uses: ./.github/actions/set-issue-status
+        with:
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          status: ${{ steps.status-in-progress.outputs.previous-status }}
+          only-if-status: In progress
+
   close-submission-pull-request:
     if: >-
       github.event_name == 'issues' &&
@@ -257,6 +285,34 @@ jobs:
           issue_state=$(gh issue view "$issue_number" --repo "$GITHUB_REPOSITORY" --json state --jq '.state')
           if [[ "$pr_state" == 'OPEN' && "$issue_state" == 'CLOSED' ]]; then
             gh issue reopen "$issue_number" --repo "$GITHUB_REPOSITORY"
+            # Reopening via GITHUB_TOKEN does not trigger process-issue, so restore the open planning status here.
+            target_status='In review'
+            if grep -Fxq submit-adaption-violation <<< "$labels"; then
+              target_status='Draft'
+            fi
+            owner="${GITHUB_REPOSITORY%/*}"
+            repo="${GITHUB_REPOSITORY#*/}"
+            err_file=$(mktemp)
+            trap 'rm -f "$err_file"' EXIT
+            if status_data=$(gh api graphql \
+              -f query='query($owner: String!, $repo: String!, $number: Int!) { repository(owner: $owner, name: $repo) { issue(number: $number) { id state status { name } } planningStatuses(first: 50) { nodes { id name } } } }' \
+              -f owner="$owner" -f repo="$repo" -F number="$issue_number" 2>"$err_file"); then
+              issue_id=$(jq -r '.data.repository.issue.id // ""' <<< "$status_data")
+              current_state=$(jq -r '.data.repository.issue.state // ""' <<< "$status_data")
+              current_status=$(jq -r '.data.repository.issue.status.name // ""' <<< "$status_data")
+              status_id=$(jq -r --arg name "$target_status" '(.data.repository.planningStatuses.nodes // [] | map(select(.name == $name)) | .[0].id) // ""' <<< "$status_data")
+              if [[ "$current_state" == 'OPEN' && -n "$issue_id" && -n "$status_id" && "$current_status" != "$target_status" ]]; then
+                if ! gh api graphql \
+                  -f query='mutation($issueId: ID!, $statusId: ID!) { setIssueStatus(input: { issueId: $issueId, statusId: $statusId }) { issue { number status { name } } } }' \
+                  -f issueId="$issue_id" -f statusId="$status_id" >/dev/null 2>"$err_file"; then
+                  echo "::warning::Failed to set issue #$issue_number status to \"$target_status\": $(tr '\n' ' ' < "$err_file")"
+                fi
+              elif [[ "$current_state" == 'OPEN' && -z "$status_id" ]]; then
+                echo "::warning::Planning status \"$target_status\" is not available on $GITHUB_REPOSITORY."
+              fi
+            else
+              echo "::warning::Failed to query status for issue #$issue_number: $(tr '\n' ' ' < "$err_file")"
+            fi
           elif [[ "$pr_state" == 'CLOSED' && "$issue_state" == 'OPEN' ]]; then
             gh issue close "$issue_number" --repo "$GITHUB_REPOSITORY" --reason 'not planned'
           fi
