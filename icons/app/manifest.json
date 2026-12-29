@@ -5476,5 +5476,12 @@
     "color": "#212121",
     "overlay": false,
     "contributors": "LT5SS"
+  },
+  "com.zte.softda": {
+    "label": "iCenter",
+    "format": "png",
+    "color": "#007EFF",
+    "overlay": false,
+    "contributors": "willwongprd"
   }
 }
