@@ -5469,5 +5469,12 @@
     "color": "#23C268",
     "overlay": false,
     "contributors": "LT5SS"
+  },
+  "com.max.heyboxchat": {
+    "label": "黑盒语音",
+    "format": "png",
+    "color": "#212121",
+    "overlay": false,
+    "contributors": "LT5SS"
   }
 }
