@@ -5462,5 +5462,12 @@
     "color": "#0084FF",
     "overlay": false,
     "contributors": "LT5SS"
+  },
+  "com.xmcy.hykb": {
+    "label": "好游快爆",
+    "format": "png",
+    "color": "#23C268",
+    "overlay": false,
+    "contributors": "LT5SS"
   }
 }
