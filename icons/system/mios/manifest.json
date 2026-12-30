@@ -430,5 +430,11 @@
     },
     "overlay": false,
     "contributors": "fankes"
+  },
+  "com.miui.carlink": {
+    "label": "CarWith",
+    "format": "png",
+    "overlay": true,
+    "contributors": "Sicong"
   }
 }
